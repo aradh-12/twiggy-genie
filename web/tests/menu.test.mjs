@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { menuResponse } from '../src/lib/menu.ts';
+import { closeDatabase } from "../src/lib/db/index.ts";
+
+test.after(async () => {
+  await closeDatabase();
+});
 async function get(query='',status=200) {
   const req=new Request('http://localhost/api/menu?'+query);
-  const response=menuResponse(req);
+  const response=await menuResponse(req);
   assert.equal(response.status,status);
   return response.json();
 }

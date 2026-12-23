@@ -1,5 +1,5 @@
 import { menuResponse } from "../../../lib/menu";
 
-export function GET(request: Request) {
-  return menuResponse(request);
+export async function GET(request: Request) {
+  return await menuResponse(request);
 }

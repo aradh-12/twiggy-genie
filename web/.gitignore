@@ -45,3 +45,5 @@ next-env.d.ts
 /src/app/page-backup.tsx
 /src/app/page copy.tsx
 !.env.example
+
+/.twiggy-db/
