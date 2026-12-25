@@ -44,10 +44,13 @@ function hashToken(token: string) {
     .digest("hex");
 }
 
-export async function createSession(userId: string) {
+export async function createSession(
+  userId: string,
+  runQuery: typeof query = query
+) {
   const token = randomBytes(32).toString("hex");
 
-  await query(
+  await runQuery(
     `INSERT INTO sessions
      (token_hash, user_id, expires_at)
      VALUES ($1, $2, NOW() + INTERVAL '7 days')`,

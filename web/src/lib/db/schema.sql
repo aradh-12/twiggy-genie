@@ -79,3 +79,88 @@ CREATE TABLE IF NOT EXISTS addresses (
 
 CREATE INDEX IF NOT EXISTS idx_address_user
 ON addresses(user_id);
+CREATE TABLE IF NOT EXISTS order_previews (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+    cart_id TEXT NOT NULL
+        REFERENCES carts(id),
+    cart_version INTEGER NOT NULL,
+    address_id TEXT NOT NULL
+        REFERENCES addresses(id),
+    items JSONB NOT NULL,
+    subtotal INTEGER NOT NULL CHECK (subtotal >= 0),
+    total INTEGER NOT NULL CHECK (total >= 0),
+    eta_minutes INTEGER NOT NULL CHECK (eta_minutes >= 0),
+    requires_extra_approval BOOLEAN NOT NULL DEFAULT FALSE,
+    consumed BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+    preview_id TEXT UNIQUE NOT NULL
+        REFERENCES order_previews(id),
+    address_snapshot JSONB NOT NULL,
+    subtotal INTEGER NOT NULL CHECK (subtotal >= 0),
+    total INTEGER NOT NULL CHECK (total >= 0),
+    eta_minutes INTEGER NOT NULL CHECK (eta_minutes >= 0),
+    status TEXT NOT NULL DEFAULT 'PLACED'
+        CHECK (status IN (
+            'PLACED',
+            'ACCEPTED',
+            'PREPARING',
+            'OUT_FOR_DELIVERY',
+            'DELIVERED',
+            'CANCELLED'
+        )),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    cancelled_at TIMESTAMPTZ,
+    cancellation_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    order_id TEXT NOT NULL
+        REFERENCES orders(id) ON DELETE CASCADE,
+    dish_id TEXT NOT NULL
+        REFERENCES dishes(id),
+    dish_name TEXT NOT NULL,
+    restaurant_id TEXT NOT NULL
+        REFERENCES restaurants(id),
+    unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, dish_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_preview_user
+ON order_previews(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_order_user
+ON orders(user_id);
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS is_evaluation
+BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS order_approvals (
+    preview_id TEXT PRIMARY KEY
+        REFERENCES order_previews(id) ON DELETE CASCADE,
+
+    user_id TEXT NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+
+    token_hash TEXT UNIQUE NOT NULL,
+
+    approved_total INTEGER NOT NULL
+        CHECK (approved_total >= 0),
+
+    extra_approved BOOLEAN NOT NULL DEFAULT FALSE,
+
+    consumed BOOLEAN NOT NULL DEFAULT FALSE,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    expires_at TIMESTAMPTZ NOT NULL
+);

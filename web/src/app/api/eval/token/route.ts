@@ -64,8 +64,8 @@ export async function POST(request: Request) {
     await query(
       `INSERT INTO users
        (id, name, email, password_hash,
-        city, diet, allergens, budget)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        city, diet, allergens, budget, is_evaluation)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,TRUE)`,
       [
         userId,
         "Evaluation User",
@@ -79,6 +79,47 @@ export async function POST(request: Request) {
           )
         )],
         budget
+      ]
+    );
+        const [location] = await query<{
+      latitude: number | null;
+      longitude: number | null;
+    }>(
+      `SELECT AVG(latitude) AS latitude,
+              AVG(longitude) AS longitude
+       FROM restaurants
+       WHERE city = $1
+         AND latitude IS NOT NULL
+         AND longitude IS NOT NULL`,
+      [cities[0].city]
+    );
+
+    if (
+      !location ||
+      location.latitude === null ||
+      location.longitude === null
+    ) {
+      return Response.json(
+        { error: "City coordinates unavailable" },
+        { status: 400 }
+      );
+    }
+
+    const addressId = randomUUID();
+
+    await query(
+      `INSERT INTO addresses
+       (id, user_id, label, address,
+        city, latitude, longitude)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [
+        addressId,
+        userId,
+        "Evaluation Demo",
+        `Approximate evaluation location, ${cities[0].city}`,
+        cities[0].city,
+        location.latitude,
+        location.longitude
       ]
     );
 
