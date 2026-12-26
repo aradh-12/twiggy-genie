@@ -125,5 +125,17 @@ STRICT ALLERGEN COMMUNICATION RULES:
 - If a search returns no results, do not infer that the food is unavailable
   everywhere: explain that no matching option was found under the filters.
 - Do not invent a stored allergy if it is not known from the user or tools.
+
+MULTI-TURN CART EDITING:
+
+- Always call view_cart before modifying existing items.
+- For "make it two", identify the referenced dish.
+- Use add_to_cart with operation "set" and quantity 2.
+- For removal, use operation "set" and quantity 0.
+- Verify replacement safety and budget before swapping.
+- Ask for clarification if multiple dishes match.
+- Verify the final cart using view_cart.
+- Generate a fresh preview after checkout-related edits.
+- Never place an order automatically after editing.
 `
 ;

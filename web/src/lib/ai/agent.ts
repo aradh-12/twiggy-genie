@@ -37,6 +37,45 @@ export async function runGenieAgent(
   if (/^(make it two|make it 2|double it)[.!? ]*$/i.test(message.trim())) {
     const items = await query<{dish_id:string}>("SELECT ci.dish_id FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = $1", [userId]);
     if (items.length !== 1) return { reply: "Which dish would you like two of?", toolTrace: [], model };
+    const editConnection = await connectGenieTools(token);
+    try {
+      const result = await executeGenieTool(
+        editConnection.client,
+        "add_to_cart",
+        {
+          dish_id: items[0].dish_id,
+          quantity: 2,
+          operation: "set"
+        }
+      );
+      const toolTrace = [
+        { name: "add_to_cart", success: result.success }
+      ];
+      if (!result.success) {
+        return {
+          reply: "Unable to update quantity: " +
+            String("error" in result ? result.error : "Cart validation failed"),
+          toolTrace,
+          model
+        };
+      }
+      const cart = await executeGenieTool(
+        editConnection.client, "view_cart", {}
+      );
+      toolTrace.push({ name: "view_cart", success: cart.success });
+      return {
+        reply: cart.success
+          ? "Quantity updated to 2. Cart total: Rs " +
+            String("total" in cart ? cart.total : "unavailable") +
+            ". No order has been placed."
+          : "Quantity updated. Please review your cart.",
+        toolTrace,
+        model
+      };
+    } finally {
+      await editConnection.close();
+    }
+
   }
   const connection = await connectGenieTools(token);
 
