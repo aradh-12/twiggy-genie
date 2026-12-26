@@ -276,7 +276,7 @@ export async function runGenieAgent(
           temperature: 0.1,
           maxOutputTokens: 2048,
         },
-      }).catch(() => null);
+      }, onEvent ? text => onEvent({ type: "draft", text }) : undefined).catch(() => null);
       if (!generation) return incompleteReply();
 
       const response = generation.response;
@@ -299,6 +299,7 @@ export async function runGenieAgent(
         };
       }
 
+      onEvent?.({ type: "draft", text: "" });
       const modelContent =
         response.candidates?.[0]?.content;
 

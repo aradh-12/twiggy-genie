@@ -1,5 +1,5 @@
 import { getGeminiClient, getGeminiModel } from "./client";
-import type { GenerateContentParameters } from "@google/genai";
+import type { GenerateContentParameters, GenerateContentResponse, Part } from "@google/genai";
 
 function isTemporaryError(error: unknown): boolean {
   const err = error as {
@@ -16,7 +16,8 @@ function isTemporaryError(error: unknown): boolean {
 }
 
 export async function generateWithFallback(
-  params: GenerateContentParameters
+  params: GenerateContentParameters,
+  onDraft?: (text: string) => void
 ) {
   const ai = getGeminiClient();
 
@@ -31,9 +32,42 @@ export async function generateWithFallback(
   for (let attempt = 0; attempt < 2; attempt++) {
     for (const model of models) {
       try {
-        const response = await ai.models.generateContent({ ...params, model });
+        if (!onDraft) {
+          const response = await ai.models.generateContent({ ...params, model });
+          return { response, model };
+        }
+        const stream = await ai.models.generateContentStream({ ...params, model });
+        const parts: Part[] = [];
+        let text = "";
+        let usageMetadata: GenerateContentResponse["usageMetadata"];
+        let finishReason: string | undefined;
+        let hasCalls = false;
+        for await (const chunk of stream) {
+          usageMetadata = chunk.usageMetadata ?? usageMetadata;
+          const candidate = chunk.candidates?.[0];
+          finishReason = candidate?.finishReason ?? finishReason;
+          for (const part of candidate?.content?.parts ?? []) {
+            parts.push(part);
+            if (part.functionCall) {
+              hasCalls = true;
+              onDraft("");
+            }
+            if (part.text && !part.thought) {
+              text += part.text;
+              if (!hasCalls) onDraft(text);
+            }
+          }
+        }
+        if (finishReason !== "STOP") throw new Error("Incomplete Gemini stream");
+        const response = {
+          text,
+          usageMetadata,
+          functionCalls: parts.flatMap(part => part.functionCall ? [part.functionCall] : []),
+          candidates: [{ content: { role: "model", parts } }],
+        };
         return { response, model };
       } catch (error) {
+        onDraft?.("");
         if (!isTemporaryError(error)) throw error;
         if (attempt === 1 && model === models[models.length - 1]) throw error;
         console.warn(`Gemini temporarily unavailable (${model}), attempt ${attempt + 1}.`);
