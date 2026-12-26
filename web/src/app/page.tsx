@@ -39,6 +39,73 @@ export default function Home(){
  async function run(fn:()=>Promise<void>){if(running.current)return;running.current=true;setBusy(true);setError('');setNotice('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'Request failed')}finally{running.current=false;setBusy(false)}}
  useEffect(()=>{if(!token||tab!=='menu')return;const c=new AbortController();setMenuError('');const p=new URLSearchParams({city,q:search});if(restaurant)p.set('restaurant',restaurant);fetch('/api/menu?'+p,{signal:c.signal}).then(r=>{if(!r.ok)throw Error('Menu unavailable');return r.json()}).then(setMenu).catch(e=>{if(e.name!=='AbortError')setMenuError('Menu unavailable. Please retry.')});return()=>c.abort()},[city,restaurant,search,token,tab,menuRetry]);
  async function chat(){const text=prompt.trim();if(!text)return;setChatPending(true);setPrompt('');setMessages(m=>[...m,{role:'user',content:text}]);setTrace([]);try{const r=await fetch('/api/chat/stream',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({message:text})});if(!r.ok||!r.body)throw Error('Chat unavailable');const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='',finished=false;while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const parts=buffer.split('\n\n');buffer=parts.pop()||'';for(const part of parts){if(!part.startsWith('data: '))continue;const event=JSON.parse(part.slice(6));if(event.type==='tool_start')setTrace(t=>[...t,`Running ${event.tool}`]);if(event.type==='tool_end')setTrace(t=>[...t,`${event.tool}: ${event.success?'success':'failed'}`]);if(event.type==='result'){setMessages(m=>[...m,{role:'assistant',content:event.reply}]);if(voice&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(event.reply);u.lang=voiceLang;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}if(event.type==='done')finished=true;if(event.type==='error')throw Error(event.message)}}if(!finished)throw Error('Chat interrupted; check cart before retrying.')}finally{setChatPending(false);try{await refresh(token)}catch{setError('Could not refresh your cart. Use Refresh cart before retrying.')}}}
+
+ useEffect(() => {
+   if (!token || tab !== 'orders' || !order?.order_id ||
+       ['DELIVERED','CANCELLED'].includes(order.status)) return;
+
+   const controller = new AbortController();
+   const trackedId = order.order_id;
+
+   async function connect() {
+     while (!controller.signal.aborted) {
+       try {
+         const response = await fetch(
+           '/api/orders/track/stream?order_id=' +
+           encodeURIComponent(trackedId),
+           {
+             headers: {
+               Authorization: 'Bearer ' + token,
+               Accept: 'text/event-stream'
+             },
+             signal: controller.signal
+           }
+         );
+
+         if ([401,403,404].includes(response.status)) return;
+         if (!response.ok || !response.body)
+           throw new Error('Tracking unavailable');
+
+         const reader = response.body.getReader();
+         const decoder = new TextDecoder();
+         let buffer = '';
+
+         try {
+           while (!controller.signal.aborted) {
+             const {done,value} = await reader.read();
+             if (done) break;
+
+             buffer += decoder.decode(value,{stream:true});
+             const events = buffer.split('\n\n');
+             buffer = events.pop() || '';
+
+             for (const event of events) {
+               if (!event.startsWith('data: ')) continue;
+               const data = JSON.parse(event.slice(6));
+
+               if (data.type === 'order_update' &&
+                   !controller.signal.aborted) {
+                 setOrder(data.order);
+                 if (['DELIVERED','CANCELLED'].includes(data.order.status))
+                   return;
+               }
+             }
+           }
+         } finally {
+           await reader.cancel().catch(() => {});
+         }
+       } catch {
+         if (controller.signal.aborted) return;
+       }
+
+       await new Promise(resolve => setTimeout(resolve,3000));
+     }
+   }
+
+   void connect();
+   return () => controller.abort();
+ }, [token,tab,order?.order_id,order?.status]);
+
  return <main className="tg"><header><strong>twiggy<span>genie.</span></strong><small>Food, on your terms.</small>{profile&&<button disabled={busy} onClick={()=>{setToken('');setProfile(null);setMessages([]);setTrace([]);setCart({items:[],total:0});setError('');setNotice('');setPreview(null);setOrder(null);setOrderId('');setAddresses([]);setAddressId('');setMenu(null);setTab('chat')}}>Sign out</button>}</header>
  <section className="hero"><div className="eyebrow">YOUR AI FOOD COMPANION</div><h1>Craving something?<br/>Ask Genie.</h1><p>Discover dishes that fit your taste, budget and dietary preferences.</p></section>
  {notice&&<div role="status" className="tg-notice">{notice}</div>}{busy&&!chatPending&&<div role="status" className="tg-loading"><span/>Working on your request…</div>}{error&&<div role="alert" className="error tg-error">{error}<button type="button" onClick={()=>setError('')}>Dismiss</button></div>}
