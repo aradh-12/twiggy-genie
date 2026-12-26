@@ -31,6 +31,13 @@ export async function runGenieAgent(
   const [profile] = await query<{city:string; diet:string; allergens:string[]; budget:number|null}>(
     "SELECT city, diet, allergens, budget FROM users WHERE id = $1", [userId]);
   if (!profile) throw new Error("Profile not found");
+  if (/^(something nice|anything nice|anything|kuch achha|kuch accha)[.!? ]*$/i.test(message.trim())) {
+    return { reply: "What kind of food would you prefer: a snack, a full meal, or a dessert?", toolTrace: [], model };
+  }
+  if (/^(make it two|make it 2|double it)[.!? ]*$/i.test(message.trim())) {
+    const items = await query<{dish_id:string}>("SELECT ci.dish_id FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = $1", [userId]);
+    if (items.length !== 1) return { reply: "Which dish would you like two of?", toolTrace: [], model };
+  }
   const connection = await connectGenieTools(token);
 
   const toolTrace: {
