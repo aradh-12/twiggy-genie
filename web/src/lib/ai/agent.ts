@@ -31,6 +31,78 @@ export async function runGenieAgent(
   const [profile] = await query<{city:string; diet:string; allergens:string[]; budget:number|null}>(
     "SELECT city, diet, allergens, budget FROM users WHERE id = $1", [userId]);
   if (!profile) throw new Error("Profile not found");
+  if (/^(checkout|preview order|preview my order|review my order|place my order|order my cart)[.!? ]*$/i.test(message.trim())) {
+    const addresses = await query<{
+      id: string;
+      label: string;
+      address: string;
+    }>(
+      `SELECT id, label, address FROM addresses
+       WHERE user_id = $1 AND city = $2
+       ORDER BY id`,
+      [userId, profile.city]
+    );
+
+    if (addresses.length !== 1) {
+      return {
+        reply: addresses.length === 0
+          ? "Please add a delivery address in My profile."
+          : "You have multiple delivery addresses. Please select one in the checkout panel.",
+        toolTrace: [],
+        model
+      };
+    }
+
+    const checkout = await connectGenieTools(token);
+
+    try {
+      const result = await executeGenieTool(
+        checkout.client,
+        "preview_order",
+        { address_id: addresses[0].id }
+      );
+
+      const toolTrace = [
+        { name: "preview_order", success: result.success }
+      ];
+
+      if (!result.success) {
+        return {
+          reply: "Unable to preview order: " +
+            String("error" in result ? result.error : "Validation failed"),
+          toolTrace,
+          model
+        };
+      }
+
+      const data = result as Record<string, unknown>;
+      const items = Array.isArray(data.items) ? data.items : [];
+
+      const summary = items.map(item =>
+        `${item.name} x ${item.quantity} - Rs ${item.price * item.quantity}`
+      ).join("\n");
+
+      return {
+        reply: "Order preview:\n" + summary +
+          "\nTotal: Rs " + String(data.total) +
+          "\nETA: " + String(data.estimated_delivery_minutes) + " minutes" +
+          "\nDelivery: " + addresses[0].address +
+          (data.requires_extra_approval
+            ? "\nAdditional high-value approval required."
+            : "") +
+          "\nNo order has been placed. Please confirm through secure checkout.",
+        checkoutPreview: {
+          ...data,
+          address_id: addresses[0].id
+        },
+        toolTrace,
+        model
+      };
+    } finally {
+      await checkout.close();
+    }
+  }
+
   const orderPreferences = await query<{
     dish_name: string;
     times_ordered: number;
