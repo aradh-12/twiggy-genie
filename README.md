@@ -1,3 +1,99 @@
 # Twiggy Genie
 
-See [application documentation](web/README.md) for setup, architecture, MCP contract, evaluation and demo instructions.
+AI-powered food ordering through natural language and
+Model Context Protocol (MCP), with catalogue-grounded
+recommendations and server-enforced safety.
+
+## Live Demo
+
+- Application: https://twiggy-genie-one-delta.vercel.app
+- MCP endpoint: https://twiggy-genie-one-delta.vercel.app/mcp
+- Evaluation authentication: POST /api/eval/token
+
+## Features
+
+- 120 restaurants and 3,000 dishes across six cities.
+- Authentication, addresses and persistent user preferences.
+- Dietary, allergen, budget and availability validation.
+- Eight typed MCP tools for food ordering.
+- Gemini-powered conversational ordering.
+- Progressive AI responses and live tool activity.
+- Real-time cart synchronization.
+- Explicit checkout confirmation and high-value approval.
+- Simulated order lifecycle and live tracking.
+- Browser-supported voice input and speech output.
+- Hinglish interaction, weather context and group budgeting.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Backend | Next.js API routes |
+| AI | Google Gemini |
+| Agent integration | Official MCP SDK |
+| Production database | Neon PostgreSQL |
+| Local database | PGlite |
+| Streaming | Server-Sent Events |
+| Deployment | Vercel |
+
+## MCP Tools
+
+| Tool | Purpose |
+|---|---|
+| search_restaurants | Discover matching restaurants |
+| get_menu | Retrieve and filter dishes |
+| add_to_cart | Add or update cart items |
+| view_cart | Inspect current cart |
+| preview_order | Generate confirmation-required preview |
+| place_order | Place an explicitly confirmed order |
+| track_order | Retrieve order status |
+| cancel_order | Cancel an eligible order |
+
+## Safety by Design
+
+Dietary restrictions, listed allergens, budgets,
+restaurant availability and checkout confirmation
+are enforced by backend commerce handlers.
+
+The AI cannot independently finalize or cancel an
+order through Genie's conversational interface.
+
+Catalogue information cannot guarantee absence of
+allergen cross-contact.
+
+## Documentation
+
+- [Setup and application guide](web/README.md)
+- [System architecture](ARCHITECTURE.md)
+- [Evaluation report](web/EVALUATION.md)
+
+## Quick Start
+
+Requires Node.js 24.
+
+Follow the application guide for dataset preparation,
+environment configuration and database initialization.
+
+    cd web
+    npm ci
+    npm run dev
+
+## Validation
+
+The project includes 20 automated tests covering
+catalogue filtering and dietary safety rules.
+
+The evaluation runner records official intent results,
+tool calls, latency and available model token usage.
+Execution completion and task success are reported
+separately.
+
+## Limitations
+
+This is a simulated food-commerce application.
+Delivery estimates are approximate. Model availability
+may affect response latency. Shared group invitation
+links are not implemented.
+
+Built for the India AI Accio Job Challenge.

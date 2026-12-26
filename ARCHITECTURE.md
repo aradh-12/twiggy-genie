@@ -21,3 +21,50 @@ Preview creates a database-backed snapshot with cart version, user, address, tot
 ## Evaluation
 
 See [baseline report](web/EVALUATION.md). The 40-intent run is a single-turn agent evaluation, not full browser checkout. Latest changes require retesting. Voice controls use browser speech recognition and synthesis when available; dictated text is reviewed before sending. Browser speech services may process audio externally.
+
+## Real-time communication
+
+Genie uses authenticated Server-Sent Events (SSE)
+to deliver progressive Gemini-generated text and live
+tool execution events. Successful cart additions trigger
+cart synchronization during the conversation.
+The final response reconciles streamed text and cart state.
+
+Order tracking uses a separate authenticated SSE endpoint.
+
+## Agent reliability
+
+The agent uses bounded retries, model fallback,
+read-only tool-result caching and duplicate mutation
+protection. Tool execution is bounded to prevent
+uncontrolled search loops.
+
+The agent distinguishes explicit spending limits from
+saved budgets, checks quantity-dependent costs and
+preserves dietary and allergen restrictions.
+
+Catalogue allergen information does not guarantee
+absence of cross-contact.
+
+## Conversation memory
+
+Authenticated chat history and saved user preferences
+provide context for subsequent requests. Commerce
+handlers remain the authoritative source of cart,
+profile and order state.
+
+## Deployment
+
+The Next.js application is deployed on Vercel with
+PostgreSQL persistence. Local development supports
+PGlite. Model credentials and database connection
+secrets are configured through environment variables.
+
+## Known limitations
+
+- AI responses remain dependent on model availability.
+- Catalogue data cannot guarantee real-world food safety.
+- Delivery estimates are approximate.
+- Shared group invitation links are not implemented.
+- Single-turn evaluation does not establish full
+  multi-turn checkout success.

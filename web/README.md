@@ -6,7 +6,7 @@ AI-assisted simulated food ordering with authenticated profiles, catalogue-groun
 
 ## Architecture
 
-Next.js / React UI → authenticated API and Gemini agent → eight MCP tools → shared commerce handlers → PostgreSQL (Neon in production, PGlite locally). The chat stream reports tool activity; the browser handles explicit checkout approval. Catalogue text is untrusted data, not instructions.
+Next.js / React UI → authenticated API and Gemini agent → eight MCP tools → shared commerce handlers → PostgreSQL (Neon in production, PGlite locally). The chat stream delivers progressive AI text, live tool activity and cart synchronization; the browser handles explicit checkout approval. Catalogue text is untrusted data, not instructions.
 
 ## Setup
 
@@ -51,4 +51,4 @@ Sign in, set vegetarian/peanut/₹500 preferences, save an address, request a sp
 
 ## Known limitations
 
-Catalogue-based allergen checks cannot guarantee real-world food safety. Gemini availability and database connectivity can affect latency. The official intent runner exercises the agent and in-process MCP tools, not a full browser or remote transport checkout. Voice, weather and dedicated group ordering are not claimed as implemented. Final evaluation metrics require actual results and review.
+Catalogue-based allergen checks cannot guarantee real-world food safety. Gemini availability and database connectivity can affect latency. The official intent runner exercises the agent and in-process MCP tools, not a full browser or remote transport checkout. Browser-supported voice controls, weather context and group budgeting are implemented. Shared group invitation links are not implemented. Final evaluation metrics require actual results and review.
