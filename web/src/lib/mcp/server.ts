@@ -13,6 +13,24 @@ import { POST as placeOrder } from "../../app/api/orders/place/route";
 import { GET as trackOrder } from "../../app/api/orders/track/route";
 import { POST as cancelOrder } from "../../app/api/orders/cancel/route";
 
+const money = z.number().nonnegative();
+const item = z.object({ dish_id: z.string(), name: z.string(), price: money, quantity: z.number().int().positive() });
+const status = z.enum(["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]);
+const outputs = {
+  view_cart: z.object({ cart_id: z.string(), version: z.number().int(), items: z.array(item), total: money }),
+  add_to_cart: z.object({ message: z.string(), dish_id: z.string(), added_quantity: z.number().int().optional(), quantity: z.number().int().optional(), total: money }),
+  preview_order: z.object({ preview_id: z.string(), confirmation_id: z.string(), cart_version: z.number().int(), items: z.array(item.extend({restaurant_id: z.string()})), subtotal: money, total: money, estimated_delivery_minutes: z.number(), requires_confirmation: z.boolean(), requires_extra_approval: z.boolean(), expires_at: z.string(), message: z.string() }),
+  place_order: z.object({ order_id: z.string(), status, total: money, estimated_delivery_minutes: z.number(), message: z.string() }),
+  track_order: z.object({ order_id: z.string(), status, items: z.array(z.object({dish_id: z.string(), dish_name: z.string(), restaurant_id: z.string(), unit_price: money, quantity: z.number().int()})), subtotal: money, total: money, delivery_address: z.record(z.string(), z.unknown()), estimated_delivery_minutes: z.number(), remaining_delivery_minutes: z.number().nullable(), created_at: z.string(), cancelled_at: z.string().nullable(), tracking_type: z.literal("simulated") }),
+  cancel_order: z.object({ order_id: z.string(), status, total: money, cancelled_at: z.string(), message: z.string() }),
+  search_restaurants: z.object({total: z.number().int(), restaurants: z.array(z.object({restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), rating: z.number().nullable(), matching_dishes: z.number().int(), lowest_price: money, fastest_eta_minutes: z.number().nullable()}))}),
+  get_menu: z.object({restaurant_id: z.string(), total: z.number().int(), dishes: z.array(z.object({dish_id: z.string(), restaurant_id: z.string(), restaurant_name: z.string(), city: z.string(), cuisine: z.string(), restaurant_rating: z.number().nullable(), name: z.string(), price: money, veg_type: z.string(), jain_friendly: z.boolean(), allergens: z.array(z.string()), spice_level: z.number().nullable(), rating: z.number().nullable(), prep_minutes: z.number(), estimated_delivery_minutes: z.number().nullable(), eta_source: z.string()}))})
+};
+
+function success(data: Record<string, unknown>) {
+  return { content: [{type: "text" as const, text: JSON.stringify(data)}], structuredContent: data };
+}
+
 export function createMcpServer(token: string) {
   const server = new McpServer({
     name: "twiggy-genie",
@@ -42,15 +60,9 @@ export function createMcpServer(token: string) {
   async function toolResult(response: Response) {
     const data = await response.json();
 
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: JSON.stringify(data)
-        }
-      ],
-      isError: !response.ok
-    };
+    if (!response.ok) return { content: [{type: "text" as const, text: JSON.stringify(data)}], isError: true };
+    if (typeof data.preview_id === "string") data.confirmation_id = data.preview_id;
+    return success(data);
   }
 
   // TOOL 1: View Cart
@@ -60,6 +72,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "View the authenticated user's cart, quantities and total.",
+      outputSchema: outputs.view_cart,
       inputSchema: z.object({})
     },
     async () => {
@@ -76,6 +89,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Add a dish or update its quantity. Diet, allergens and budget are enforced by the server.",
+      outputSchema: outputs.add_to_cart,
       inputSchema: z.object({
         dish_id: z.string().min(1),
         quantity: z.number().int().min(0).max(20),
@@ -108,6 +122,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Validate the cart and generate an order preview. Does not place an order.",
+      outputSchema: outputs.preview_order,
       inputSchema: z.object({
       address_id: z.string().min(1).optional()
       })
@@ -130,8 +145,10 @@ export function createMcpServer(token: string) {
     {
       description:
         "Place an order only after explicit user confirmation of the exact preview. Orders above Rs 2000 require additional approval.",
+      outputSchema: outputs.place_order,
       inputSchema: z.object({
-  preview_id: z.string().min(1),
+  preview_id: z.string().min(1).optional(),
+  confirmation_id: z.string().min(1).optional(),
   confirmed: z.boolean(),
   extra_approval: z.boolean().default(false),
   approval_token: z.string().regex(/^[a-f0-9]{64}$/).optional()
@@ -140,7 +157,7 @@ export function createMcpServer(token: string) {
     async (args) => {
       return toolResult(
         await placeOrder(
-          makeRequest("/api/orders/place", "POST", args)
+          makeRequest("/api/orders/place", "POST", { ...args, preview_id: args.preview_id ?? args.confirmation_id })
         )
       );
     }
@@ -153,6 +170,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Track an authenticated user's order and simulated delivery status.",
+      outputSchema: outputs.track_order,
       inputSchema: z.object({
         order_id: z.string().min(1)
       })
@@ -175,6 +193,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Cancel an eligible order after explicit user confirmation.",
+      outputSchema: outputs.cancel_order,
       inputSchema: z.object({
         order_id: z.string().min(1),
         confirmed: z.boolean(),
@@ -198,6 +217,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Find open restaurants matching dietary, allergen, budget, rating and ETA requirements.",
+      outputSchema: outputs.search_restaurants,
       inputSchema: z.object({
         city: z.string().optional(),
         cuisine: z.string().optional(),
@@ -261,17 +281,7 @@ export function createMcpServer(token: string) {
         }
       }
 
-      return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify({
-            total: restaurants.size,
-            restaurants: Array.from(
-              restaurants.values()
-            ).slice(0, limit)
-          })
-        }]
-      };
+      return success({total: restaurants.size, restaurants: Array.from(restaurants.values()).slice(0, limit)});
     }
   );
 
@@ -282,6 +292,7 @@ export function createMcpServer(token: string) {
     {
       description:
         "Get compatible dishes from a restaurant using its restaurant ID.",
+      outputSchema: outputs.get_menu,
       inputSchema: z.object({
         restaurant_id: z.string().min(1),
         q: z.string().optional(),
@@ -291,16 +302,7 @@ export function createMcpServer(token: string) {
     async (filters) => {
       const dishes = await searchCatalogue(token, filters);
 
-      return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify({
-            restaurant_id: filters.restaurant_id,
-            total: dishes.length,
-            dishes
-          })
-        }]
-      };
+      return success({restaurant_id: filters.restaurant_id, total: dishes.length, dishes});
     }
   );
 

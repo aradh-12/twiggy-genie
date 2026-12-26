@@ -59,7 +59,7 @@ export async function PATCH(request: Request) {
     const { diet, allergens, budget } = body;
 
     const allowedDiets = [
-      "any", "veg", "non-veg", "vegan", "jain"
+      "any", "veg", "non-veg", "nonveg", "vegan", "jain", "eggetarian"
     ];
 
     if (!allowedDiets.includes(diet)) {
