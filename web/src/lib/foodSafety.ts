@@ -9,6 +9,21 @@ const allergenAliases: Record<string, string> = {
   "tree nut": "tree_nut",
   tree_nuts: "tree_nut",
   tree_nut: "tree_nut",
+  groundnut: "peanut",
+  groundnuts: "peanut",
+  moongfali: "peanut",
+  shrimp: "shellfish",
+  shrimps: "shellfish",
+  prawn: "shellfish",
+  prawns: "shellfish",
+  crab: "shellfish",
+  lobster: "shellfish",
+  shellfish: "shellfish",
+  soybean: "soy",
+  soybeans: "soy",
+  soya: "soy",
+  "soya bean": "soy",
+  soy: "soy",
 };
 
 export function normalizeAllergen(value: string) {

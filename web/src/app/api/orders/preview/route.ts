@@ -1,3 +1,4 @@
+import { effectiveRequestBudget } from "../../../../lib/requestBudget";
 import { randomUUID } from "node:crypto";
 import { transaction } from "../../../../lib/db";
 import { getUserId } from "../../../../lib/auth";
@@ -203,11 +204,11 @@ export async function POST(request: Request) {
 
       const total = subtotal;
 
-      if (user.budget !== null && total > user.budget) {
+      if (total > (effectiveRequestBudget(request, user.budget) ?? Infinity)) {
         return Response.json(
           {
             error: "Budget exceeded",
-            budget: user.budget,
+            budget: effectiveRequestBudget(request, user.budget),
             attempted_total: total
           },
           { status: 400 }

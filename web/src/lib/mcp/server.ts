@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { searchCatalogue } from "./catalogue";
+import { attachRequestBudget } from "../requestBudget";
 
 import {
   GET as viewCart,
@@ -31,7 +32,7 @@ function success(data: Record<string, unknown>) {
   return { content: [{type: "text" as const, text: JSON.stringify(data)}], structuredContent: data };
 }
 
-export function createMcpServer(token: string) {
+export function createMcpServer(token: string, requestBudget?: number) {
   const server = new McpServer({
     name: "twiggy-genie",
     version: "1.0.0"
@@ -42,7 +43,7 @@ export function createMcpServer(token: string) {
     method = "GET",
     body?: unknown
   ) {
-    return new Request(
+    return attachRequestBudget(new Request(
       `http://localhost${path}`,
       {
         method,
@@ -54,7 +55,7 @@ export function createMcpServer(token: string) {
           ? { body: JSON.stringify(body) }
           : {})
       }
-    );
+    ), requestBudget);
   }
 
   async function toolResult(response: Response) {

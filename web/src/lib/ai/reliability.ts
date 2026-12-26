@@ -58,7 +58,17 @@ export async function generateWithFallback(
             }
           }
         }
-        if (finishReason !== "STOP") throw new Error("Incomplete Gemini stream");
+        if (finishReason !== "STOP") {
+          console.warn("[Genie] Incomplete stream; trying non-streaming generation.");
+          onDraft("");
+
+          const response = await ai.models.generateContent({
+            ...params,
+            model
+          });
+
+          return { response, model };
+        }
         const response = {
           text,
           usageMetadata,
@@ -70,7 +80,20 @@ export async function generateWithFallback(
         onDraft?.("");
         if (!isTemporaryError(error)) throw error;
         if (attempt === 1 && model === models[models.length - 1]) throw error;
-        console.warn(`Gemini temporarily unavailable (${model}), attempt ${attempt + 1}.`);
+        const info = error as {
+          status?: number;
+          code?: string | number;
+          name?: string;
+        } | null;
+
+        console.warn(JSON.stringify({
+          event: "gemini_retry",
+          model,
+          attempt: attempt + 1,
+          status: info?.status ?? "unknown",
+          code: info?.code ?? "unknown",
+          name: info?.name ?? "unknown"
+        }));
       }
     }
     if (attempt < 1) await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));

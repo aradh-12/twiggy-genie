@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { transaction } from "../../../lib/db";
 import { getUserId } from "../../../lib/auth";
 import { checkFoodSafety } from "../../../lib/foodSafety";
+import { effectiveRequestBudget } from "../../../lib/requestBudget";
 
 type Cart = {
   id: string;
@@ -211,13 +212,13 @@ export async function POST(request: Request) {
       currentTotal + dish.price * quantity;
 
     if (
-      user.budget !== null &&
-      newTotal > user.budget
+      effectiveRequestBudget(request, user.budget) !== null &&
+      newTotal > (effectiveRequestBudget(request, user.budget) ?? Infinity)
     ) {
       return Response.json(
         {
           error: "Budget exceeded",
-          budget: user.budget,
+          budget: effectiveRequestBudget(request, user.budget),
           attempted_total: newTotal
         },
         { status: 400 }
@@ -392,13 +393,13 @@ export async function PATCH(request: Request) {
       }
 
       if (
-        user.budget !== null &&
-        newTotal > user.budget
+        effectiveRequestBudget(request, user.budget) !== null &&
+        newTotal > (effectiveRequestBudget(request, user.budget) ?? Infinity)
       ) {
         return Response.json(
           {
             error: "Budget exceeded",
-            budget: user.budget,
+            budget: effectiveRequestBudget(request, user.budget),
             attempted_total: newTotal
           },
           { status: 400 }

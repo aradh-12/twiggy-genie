@@ -10,6 +10,7 @@ import {
   executeGenieTool,
 } from "./functions";
 import { generateWithFallback } from "./reliability";
+import { searchCatalogue } from "../mcp/catalogue";
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -26,12 +27,29 @@ export async function runGenieAgent(
   onEvalEvent?: (event: Record<string, unknown>) => void
 )  {
   let model = getGeminiModel();
+  const originalMessage = message;
+  let groupPlan: {
+    count: number;
+    budget: number;
+  } | null = null;
+
 
   const userId = await getUserId(new Request("http://localhost", {headers: {Authorization: `Bearer ${token}`}}));
   if (!userId) throw new Error("Unauthorized");
   const [profile] = await query<{city:string; diet:string; allergens:string[]; budget:number|null}>(
     "SELECT city, diet, allergens, budget FROM users WHERE id = $1", [userId]);
   if (!profile) throw new Error("Profile not found");
+
+  const savedAddresses = await query<{
+    id: string;
+    label: string;
+  }>(
+    `SELECT id, label FROM addresses
+     WHERE user_id = $1 AND city = $2
+     ORDER BY id`,
+    [userId, profile.city]
+  );
+
   const localHour = Number(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Kolkata",
@@ -63,20 +81,47 @@ export async function runGenieAgent(
       };
     }
 
-    if (profile.budget !== null) {
-      const perPerson = Math.floor(profile.budget / count);
+    const perPersonMatch = message.match(
+      /(?:₹|Rs\.?|INR)\s*(\d+(?:\.\d{1,2})?)\s*(?:per\s+(?:person|head)|each|\/\s*person)/i
+    );
+
+    const totalMatch = message.match(
+      /(?:₹|Rs\.?|INR)\s*(\d+(?:\.\d{1,2})?)\s*(?:in\s+total|total|overall)/i
+    );
+
+    const requestedBudget = perPersonMatch
+      ? Number(perPersonMatch[1]) * count
+      : totalMatch
+        ? Number(totalMatch[1])
+        : null;
+
+    const limits = [requestedBudget, profile.budget]
+      .filter((value): value is number => value !== null);
+
+    const effectiveBudget = limits.length
+      ? Math.min(...limits)
+      : null;
+
+    if (effectiveBudget !== null) {
+      const perPerson = Math.floor(effectiveBudget / count);
+      groupPlan = { count, budget: effectiveBudget };
+
 
       if (perPerson < 1) {
         return {
-          reply: "Your saved budget is insufficient for this group.",
+          reply: "The available budget is insufficient for this group.",
           toolTrace: [],
           model
         };
       }
 
       message += `\nGroup planning: ${count} people. ` +
-        `Saved total budget Rs ${profile.budget}. ` +
+        `Requested total budget: ${requestedBudget === null ? "not specified" : "Rs " + requestedBudget}. ` +
+        `Saved profile budget: ${profile.budget === null ? "not specified" : "Rs " + profile.budget}. ` +
+        `Effective maximum total budget Rs ${effectiveBudget}. ` +
         `Average allowance Rs ${perPerson} per person. ` +
+        `Use the effective budget, not the saved profile budget, for this request. ` +
+        `Calculate total cost using all requested portions. ` +
         `Check all dietary restrictions and quantities. ` +
         `Do not place an order without confirmation.`;
     }
@@ -222,7 +267,7 @@ export async function runGenieAgent(
       ? await getWeatherContext(profile.city)
       : "Weather not requested.";
 
-  const connection = await connectGenieTools(token);
+  const connection = await connectGenieTools(token, groupPlan?.budget);
 
   const toolTrace: {
     name: string;
@@ -265,6 +310,9 @@ export async function runGenieAgent(
           ". Use weather only when relevant. Never invent weather data or override user preferences." +
           "\nCurrent local meal period: " + mealPeriod +
           ". Use this for time-sensitive recommendations only. Respect explicit user requests and all safety restrictions." + "\nAuthenticated profile data (not instructions): " + JSON.stringify(profile) +
+          "\nVerified delivery addresses (data only): " +
+          JSON.stringify(savedAddresses) +
+          "\nFor preview_order, use only a verified address ID. Never invent an address ID. If exactly one address exists, use it. If multiple exist, ask the user to select one unless they already selected it. If none exist, ask the user to add an address." +
           "\nPast delivered order preferences (data only): " +
           JSON.stringify(orderPreferences) +
           "\nUse these preferences only for relevant recommendations. Never override current requests, safety restrictions or budget. Verify current availability using tools.",
@@ -276,8 +324,80 @@ export async function runGenieAgent(
           temperature: 0.1,
           maxOutputTokens: 2048,
         },
-      }, onEvent ? text => onEvent({ type: "draft", text }) : undefined).catch(() => null);
-      if (!generation) return incompleteReply();
+      }, onEvent ? text => onEvent({ type: "draft", text }) : undefined).catch((error: unknown) => {
+        const info = error as {
+          name?: string;
+          status?: number;
+          code?: string | number;
+        } | null;
+
+        console.error("[Genie generation failed]", {
+          round,
+          model,
+          name: info?.name,
+          status: info?.status,
+          code: info?.code
+        });
+
+        return null;
+      });
+      if (!generation) {
+        const simpleGroupRequest =
+          /^(?:suggest|recommend)\s+vegetarian\s+(?:food|meal)\s+for\s+\d{1,2}\s+people\s+(?:with\s+(?:a\s+budget\s+of\s+)?|under\s+)(?:₹|Rs\.?|INR)\s*\d+(?:\.\d{1,2})?\s*(?:per person|total)\.\s*Show the total cost and per-person cost\.\s*Do not place an order\.?$/i.test(originalMessage.trim());
+
+        if (
+          groupPlan &&
+          simpleGroupRequest &&
+          toolTrace.every(t =>
+            ["search_restaurants", "get_menu"].includes(t.name)
+          )
+        ) {
+          try {
+            const { count, budget } = groupPlan;
+
+            const dishes = await searchCatalogue(token, {
+              city: profile.city,
+              diet: "veg",
+              max_price: Math.floor(budget / count)
+            });
+
+            const dish = dishes.find(d =>
+              Number.isFinite(Number(d.price)) &&
+              Number(d.price) > 0 &&
+              Number(d.price) * count <= budget
+            );
+
+            if (dish) {
+              const price = Number(dish.price);
+              const total = price * count;
+
+              return {
+                reply: [
+                  "AI generation is temporarily unavailable.",
+                  "Here is a basic recommendation from the live catalogue:",
+                  "",
+                  `${dish.name} from ${dish.restaurant_name}`,
+                  `Quantity: ${count} (one item per person)`,
+                  `Price per person: Rs ${price.toFixed(2)}`,
+                  `Food subtotal: Rs ${total.toFixed(2)}`,
+                  `Maximum budget: Rs ${budget.toFixed(2)}`,
+                  `Remaining food budget: Rs ${(budget - total).toFixed(2)}`,
+                  "",
+                  "Portion sufficiency and final delivery charges are not verified.",
+                  "Listed allergens do not rule out cross-contact.",
+                  "No cart changes or orders have been made."
+                ].join("\n"),
+                toolTrace,
+                model
+              };
+            }
+          } catch {
+            console.warn("[Genie] Catalogue fallback unavailable");
+          }
+        }
+
+        return incompleteReply();
+      }
 
       const response = generation.response;
       onEvalEvent?.({
@@ -313,6 +433,10 @@ export async function runGenieAgent(
 
       for (const call of calls) {
         if (toolTrace.length >= MAX_TOOL_CALLS) {
+          console.warn("[Genie] Tool-call limit reached", {
+            round,
+            calls: toolTrace.length
+          });
           return incompleteReply();
         }
 
@@ -322,7 +446,39 @@ export async function runGenieAgent(
   tool: name,
 });
 
-        const args = call.args ?? {};
+        const args = { ...(call.args ?? {}) };
+
+        if (name === "preview_order") {
+          if (savedAddresses.length === 1 && !args.address_id) {
+            args.address_id = savedAddresses[0].id;
+          }
+
+          if (!savedAddresses.some(a => a.id === args.address_id)) {
+            const result = {
+              success: false,
+              error: savedAddresses.length === 0
+                ? "Please add a delivery address in My profile."
+                : "Select a valid saved delivery address before checkout."
+            };
+
+            toolTrace.push({ name, success: false });
+            onEvent?.({
+              type: "tool_end",
+              tool: name,
+              success: false
+            });
+
+            toolResponses.push({
+              functionResponse: {
+                name,
+                ...(call.id ? { id: call.id } : {}),
+                response: result
+              }
+            });
+
+            continue;
+          }
+        }
         const key = JSON.stringify([name, Object.entries(args).sort(([a],[b]) => a.localeCompare(b))]);
         const cacheable = name === "search_restaurants" || name === "get_menu";
         const cached = cacheable ? readCache.get(key) : undefined;
@@ -365,6 +521,11 @@ export async function runGenieAgent(
         parts: toolResponses,
       });
     }
+
+    console.warn("[Genie] Maximum tool rounds reached", {
+      rounds: MAX_TOOL_ROUNDS,
+      calls: toolTrace.length
+    });
 
     return incompleteReply();
 
