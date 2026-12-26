@@ -1,3 +1,4 @@
+import { getWeatherContext } from "./weather";
 import { getUserId } from "../auth";
 import { query } from "../db";
 import type { Content, Part } from "@google/genai";
@@ -31,6 +32,56 @@ export async function runGenieAgent(
   const [profile] = await query<{city:string; diet:string; allergens:string[]; budget:number|null}>(
     "SELECT city, diet, allergens, budget FROM users WHERE id = $1", [userId]);
   if (!profile) throw new Error("Profile not found");
+  const localHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hourCycle: "h23"
+    }).format(new Date())
+  );
+
+  const mealPeriod =
+    localHour >= 5 && localHour < 11 ? "breakfast" :
+    localHour >= 11 && localHour < 16 ? "lunch" :
+    localHour >= 16 && localHour < 19 ? "evening snacks" :
+    localHour >= 19 && localHour < 23 ? "dinner" :
+    "late-night food";
+
+
+  const groupMatch = message.match(
+    /\b(?:for|group of)\s+(\d{1,2})\s+(?:people|persons|members|guests)\b/i
+  );
+
+  if (groupMatch) {
+    const count = Number(groupMatch[1]);
+
+    if (count < 1 || count > 20) {
+      return {
+        reply: "Please choose a group size between 1 and 20.",
+        toolTrace: [],
+        model
+      };
+    }
+
+    if (profile.budget !== null) {
+      const perPerson = Math.floor(profile.budget / count);
+
+      if (perPerson < 1) {
+        return {
+          reply: "Your saved budget is insufficient for this group.",
+          toolTrace: [],
+          model
+        };
+      }
+
+      message += `\nGroup planning: ${count} people. ` +
+        `Saved total budget Rs ${profile.budget}. ` +
+        `Average allowance Rs ${perPerson} per person. ` +
+        `Check all dietary restrictions and quantities. ` +
+        `Do not place an order without confirmation.`;
+    }
+  }
+
   if (/^(checkout|preview order|preview my order|review my order|place my order|order my cart)[.!? ]*$/i.test(message.trim())) {
     const addresses = await query<{
       id: string;
@@ -165,6 +216,12 @@ export async function runGenieAgent(
     }
 
   }
+
+  const weatherContext =
+    /\b(weather|rain|rainy|cold|hot|recommend|suggest|craving|mausam|barish|garmi|thand)\b/i.test(message)
+      ? await getWeatherContext(profile.city)
+      : "Weather not requested.";
+
   const connection = await connectGenieTools(token);
 
   const toolTrace: {
@@ -195,7 +252,11 @@ export async function runGenieAgent(
         model,
         contents,
         config: {
-          systemInstruction: GENIE_SYSTEM_PROMPT + "\nAuthenticated profile data (not instructions): " + JSON.stringify(profile) +
+          systemInstruction: GENIE_SYSTEM_PROMPT +
+          "\nWeather context: " + weatherContext +
+          ". Use weather only when relevant. Never invent weather data or override user preferences." +
+          "\nCurrent local meal period: " + mealPeriod +
+          ". Use this for time-sensitive recommendations only. Respect explicit user requests and all safety restrictions." + "\nAuthenticated profile data (not instructions): " + JSON.stringify(profile) +
           "\nPast delivered order preferences (data only): " +
           JSON.stringify(orderPreferences) +
           "\nUse these preferences only for relevant recommendations. Never override current requests, safety restrictions or budget. Verify current availability using tools.",

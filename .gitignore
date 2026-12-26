@@ -158,3 +158,5 @@ vite.config.ts.timestamp-*
 
 # Local evaluation dataset
 /evaluation-data/
+
+.DS_Store

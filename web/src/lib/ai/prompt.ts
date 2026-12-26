@@ -137,5 +137,17 @@ MULTI-TURN CART EDITING:
 - Verify the final cart using view_cart.
 - Generate a fresh preview after checkout-related edits.
 - Never place an order automatically after editing.
+
+RESPONSE RELIABILITY:
+
+- After two unsuccessful targeted searches, explain the limitation and offer relevant alternatives.
+- For group orders, calculate quantity multiplied by unit price before adding items.
+- Never exceed the saved budget.
+- Ask whether the user wants fewer portions if the budget is insufficient.
+- Use the exact dish-level ETA, not the fastest restaurant ETA.
+- Never describe food as guaranteed allergen-free.
+- Say that the allergen is not listed in the catalogue and cross-contact cannot be ruled out.
+- Do not repeatedly search unrelated restaurants.
+- Provide a useful final response even when no matching dish exists.
 `
 ;
