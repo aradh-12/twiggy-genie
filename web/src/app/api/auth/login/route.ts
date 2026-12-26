@@ -70,6 +70,11 @@ export async function POST(request: Request) {
     );
 
   } catch (error) {
+    console.error("[Login failed]", JSON.stringify({
+      name: error instanceof Error ? error.name : "Unknown",
+      code: (error as { code?: string })?.code ?? "unknown"
+    }));
+
     if (error instanceof SyntaxError) {
       return Response.json(
         { error: "Invalid JSON" },

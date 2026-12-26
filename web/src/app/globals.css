@@ -31,3 +31,786 @@ body{background:#f7f5ef;color:#18382d}.tg{max-width:1250px;margin:auto;padding:2
 .tg-loading{display:flex;align-items:center;gap:10px;color:#426653;padding:12px 0;font-size:.9rem}.tg-loading span{width:15px;height:15px;border:2px solid #c6d8ce;border-top-color:#18543d;border-radius:50%;animation:tgspin .8s linear infinite}@keyframes tgspin{to{transform:rotate(360deg)}}.tg-debug{font-size:.78rem;color:#64766c;margin:8px 0}.tg-error{display:flex;align-items:center;justify-content:space-between;gap:12px}.tg button:disabled{cursor:not-allowed}.tg button:not(:disabled):active{transform:translateY(1px)}@media(prefers-reduced-motion:reduce){.tg-loading span{animation:none}}
 
 .tg-notice{background:#e7f4eb;color:#18543d;padding:14px;border-radius:12px;overflow-wrap:anywhere;margin-bottom:12px}.tg-stages{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}.tg-stages li{color:#68776e;border-left:3px solid #d9e0da;padding-left:12px;font-size:12px}.tg-stages li.reached{color:#18543d;border-color:#18543d;font-weight:700}.chat-text{line-height:1.55}.tg button{transition:background .12s,transform .12s}.tg button:disabled{opacity:.55}
+
+
+/* Twiggy Genie — premium interface */
+:root {
+  color-scheme: light;
+  --background: #f6f7f2;
+  --foreground: #17382d;
+}
+
+body {
+  background: #f6f7f2;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.tg {
+  max-width: 1400px;
+  padding: 26px 32px;
+}
+
+.tg header {
+  padding: 12px 0;
+  margin-bottom: 14px;
+}
+
+.tg header strong {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.tg header small {
+  color: #68796e;
+}
+
+.tg .hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg,#103b2d,#22664a);
+  padding: 32px 38px;
+  border-radius: 26px;
+  box-shadow: 0 14px 34px #17382d15;
+}
+
+.tg .hero h1 {
+  position: relative;
+  font-size: clamp(32px,4vw,52px);
+  letter-spacing: -2px;
+}
+
+.hero-decoration {
+  position: absolute;
+  right: 7%;
+  top: -45px;
+  font-size: 270px;
+  line-height: 1;
+  color: #ffffff0d;
+  pointer-events: none;
+}
+
+.hero-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.hero-features span {
+  background: #ffffff12;
+  border: 1px solid #ffffff20;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #e3f0e7 !important;
+}
+
+.tg nav {
+  background: #fff;
+  border: 1px solid #e1e8df;
+  padding: 6px;
+  border-radius: 15px;
+  gap: 6px;
+}
+
+.tg nav button {
+  border: 0;
+  padding: 11px 20px;
+  font-weight: 600;
+}
+
+.tg .dashboard {
+  grid-template-columns: minmax(0,1fr) minmax(290px,340px);
+  align-items: start;
+  gap: 22px;
+}
+
+.tg .panel {
+  border: 1px solid #e0e8df;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 5px 25px #17382d07;
+}
+
+.tg button:not(:disabled):hover {
+  background: #edf4ed;
+}
+
+.tg button.primary:not(:disabled):hover,
+.tg button.active:not(:disabled):hover {
+  background: #103e2b;
+}
+
+.tg input:focus,.tg select:focus {
+  outline: 2px solid #85b69a;
+  outline-offset: 2px;
+}
+
+.tg input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #18543d;
+  flex-shrink: 0;
+}
+
+.genie-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6ece5;
+}
+
+.tg .genie-heading h2 {
+  margin: 0 0 3px;
+  font-size: 21px;
+}
+
+.genie-avatar,.welcome-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: #18543d;
+  color: white;
+  font-size: 25px;
+}
+
+.genie-status {
+  margin-left: auto;
+  background: #e8f4eb;
+  color: #286345;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+
+.tg .messages {
+  min-height: 320px;
+  max-height: 520px;
+  padding: 12px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbdacf transparent;
+}
+
+.genie-welcome {
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.welcome-icon {
+  margin: 0 auto 14px;
+  width: 56px;
+  height: 56px;
+}
+
+.genie-welcome p {
+  color: #697c70;
+}
+
+.suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.tg .suggestion-grid button {
+  display: grid;
+  text-align: left;
+  gap: 7px;
+  padding: 15px;
+  border: 1px solid #dfe8de;
+  border-radius: 15px;
+  background: #fafbf8;
+}
+
+.suggestion-grid button span {
+  font-size: 24px;
+}
+
+.suggestion-grid button small {
+  color: #68796e;
+  line-height: 1.5;
+}
+
+.tg .bubble {
+  padding: 16px 18px;
+  border-radius: 18px 18px 18px 5px;
+  background: #f0f5f0;
+  margin: 14px 12% 14px 0;
+  line-height: 1.65;
+}
+
+.tg .bubble.user {
+  background: #18543d;
+  color: #fff;
+  margin: 14px 0 14px 12%;
+  border-radius: 18px 18px 5px 18px;
+}
+
+.tg .bubble small {
+  font-weight: 700;
+  opacity: .75;
+  margin-bottom: 7px;
+}
+
+.tg .genie-composer {
+  border: 1px solid #dbe6dc;
+  border-radius: 20px;
+  padding: 12px;
+  background: #fafbf9;
+  gap: 10px;
+}
+
+.composer-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tg .composer-main input {
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  padding: 12px 8px;
+  font-size: 15px;
+}
+
+.tg .genie-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: white;
+  background: #18543d;
+}
+
+.tg .genie-send:not(:disabled):hover {
+  background: #103e2b;
+}
+
+.tg .genie-send:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.send-dots {
+  letter-spacing: 2px;
+  font-size: 15px;
+}
+
+.voice-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e4ebe3;
+  padding-top: 10px;
+}
+
+.tg .voice-tools button,
+.tg .voice-tools select {
+  font-size: 12px;
+  width: auto;
+  padding: 7px 10px;
+}
+
+.tg .voice-tools label {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.composer-note {
+  color: #68796e;
+  text-align: center;
+}
+
+.tg-loading span {
+  width: 26px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle,#28734f 2.5px,transparent 3px) left center/8px 12px no-repeat,
+    radial-gradient(circle,#28734f 2.5px,transparent 3px) center/8px 12px no-repeat,
+    radial-gradient(circle,#28734f 2.5px,transparent 3px) right center/8px 12px no-repeat;
+  animation: geniePulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes geniePulse {
+  from {opacity:.3}
+  to {opacity:1}
+}
+
+.cart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tg .cart-heading h2 {
+  margin: 5px 0 16px;
+}
+
+.cart-heading small {
+  letter-spacing: 1.5px;
+  color: #78877c;
+  font-size: 10px;
+}
+
+.cart-count {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #e6f1e7;
+  font-weight: 700;
+}
+
+.cart-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 28px 10px;
+  color: #63776a;
+}
+
+.cart-empty span {
+  font-size: 36px;
+}
+
+.cart-empty p {
+  font-size: 13px;
+}
+
+.tg .cart article {
+  background: #f9fbf7;
+  border-color: #e4ebe1;
+  padding: 15px;
+}
+
+.tg .quantity button {
+  min-width: 34px;
+  border-radius: 9px;
+  margin-top: 0;
+}
+
+.cart-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px dashed #c9d9cb;
+  padding: 18px 0;
+  margin-top: 14px;
+}
+
+.cart-total strong {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.tg .cart>button {
+  width: 100%;
+}
+
+.tg .cart>small {
+  color: #6c7c71;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+
+.tg .dishes article {
+  background: #fafbf8;
+  padding: 18px;
+  border-radius: 16px;
+}
+
+.tg .dishes article button {
+  background: #e5f1e7;
+  color: #18543d;
+  font-weight: 700;
+  width: 100%;
+}
+
+.tg .auth {
+  box-shadow: 0 15px 45px #17382d0d;
+}
+
+@media(max-width:900px) {
+  .tg {padding:18px}
+  .tg .dashboard {grid-template-columns:1fr}
+}
+
+@media(max-width:520px) {
+  .tg {padding:12px}
+  .tg .panel {padding:16px}
+  .tg .hero {padding:25px}
+  .tg .hero h1 {letter-spacing:-1px}
+  .tg nav button {flex:1;padding:10px;font-size:12px}
+  .tg .messages {min-height:280px;max-height:420px}
+  .suggestion-grid {grid-template-columns:1fr}
+  .genie-status {display:none}
+  .tg .bubble {margin-right:5%}
+  .tg .bubble.user {margin-left:5%}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .tg-loading span {animation:none}
+  .tg button {transition:none}
+}
+
+/* Compact production dashboard */
+
+.tg {
+  max-width: 1200px;
+  padding: 18px 24px;
+}
+
+.tg:has(.dashboard) .hero {
+  display: none;
+}
+
+.tg header {
+  margin-bottom: 10px;
+}
+
+.tg .dashboard {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+}
+
+.tg .panel {
+  padding: 20px;
+  border-radius: 18px;
+}
+
+.tg .messages {
+  min-height: 300px;
+  max-height: 460px;
+  padding: 12px 6px;
+}
+
+.tg .bubble {
+  width: fit-content;
+  max-width: 90%;
+  padding: 12px 15px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px auto 12px 0;
+}
+
+.tg .bubble.user {
+  max-width: 80%;
+  margin: 12px 0 12px auto;
+}
+
+.tg .genie-composer {
+  padding: 8px 10px;
+  border-radius: 18px;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.tg .composer-main input {
+  font-size: 14px;
+  padding: 10px;
+}
+
+.tg .composer-main input:focus {
+  outline: none;
+}
+
+.tg .genie-composer:focus-within {
+  border-color: #85b69a;
+}
+
+.tg .genie-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.tg .voice-tools {
+  padding-top: 6px;
+}
+
+.tg .voice-tools button,
+.tg .voice-tools select {
+  border: 0;
+  background: transparent;
+}
+
+.tg .cart {
+  position: sticky;
+  top: 20px;
+}
+
+.tg select {
+  appearance: auto;
+  min-height: 38px;
+  padding: 8px;
+}
+
+.tg footer {
+  padding: 14px 0;
+}
+
+@media(max-width: 850px) {
+  .tg .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .tg .cart {
+    position: static;
+  }
+}
+
+@media(max-width: 520px) {
+  .tg {
+    padding: 10px;
+  }
+
+  .tg .panel {
+    padding: 14px;
+  }
+}
+
+
+/* Final visual system */
+
+body, .tg, .tg input, .tg button, .tg select {
+  font-family: var(--font-geist-sans), -apple-system,
+    BlinkMacSystemFont, sans-serif;
+}
+
+.tg {
+  font-size: 14px;
+  letter-spacing: -.15px;
+}
+
+.tg h1,.tg h2,.tg h3 {
+  letter-spacing: -.7px;
+  font-weight: 650;
+}
+
+.tg nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 13px;
+}
+
+.tg .dishes {
+  gap: 16px;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+
+.tg .dishes article {
+  padding: 0;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #e2e7e2;
+  border-radius: 17px;
+  box-shadow: 0 3px 12px #17382d06;
+  transition: box-shadow .2s, transform .2s;
+}
+
+.tg .dishes article:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px #17382d12;
+}
+
+.food-photo {
+  width: 100%;
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  background: linear-gradient(135deg,#e6eee3,#f5eadb);
+  display: grid;
+  place-items: center;
+}
+
+.food-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.food-photo span {
+  font-size: 40px;
+  opacity: .65;
+}
+
+.dish-content {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dish-content > strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.diet-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: #53645a;
+}
+
+.diet-tag.veg {color:#218344}
+.diet-tag.nonveg {color:#b84b39}
+
+.tg .dish-meta {
+  color: #758278;
+  font-size: 12px;
+  margin: 0;
+}
+
+.tg .dish-price {
+  font-size: 21px;
+  letter-spacing: -.5px;
+}
+
+.tg .dish-content small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #64746a;
+  overflow-wrap: anywhere;
+}
+
+.tg .dishes article button {
+  background: #18543d;
+  color: white;
+  border: 0;
+  margin-top: auto;
+  font-size: 13px;
+  padding: 10px;
+}
+
+.tg .dishes article button:not(:disabled):hover {
+  background: #103e2b;
+}
+
+.cart-item-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.food-photo.compact {
+  width: 58px;
+  height: 58px;
+  aspect-ratio: 1;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.food-photo.compact span {
+  font-size: 24px;
+}
+
+.tg .voice-tools {
+  gap: 8px;
+  align-items: center;
+}
+
+.tg .voice-tools .voice-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #dce6dd;
+  padding: 0;
+  background: #fff;
+  color: #52695c;
+}
+
+.tg .voice-tools .speaker-toggle {
+  margin-left: auto;
+}
+
+.tg .voice-tools .enabled {
+  background: #18543d;
+  color: white;
+}
+
+.tg .voice-tools .recording {
+  background: #fbe5e5;
+  color: #b93c3c;
+  animation: geniePulse 1s infinite alternate;
+}
+
+.tg .voice-tools select {
+  font-size: 12px;
+  color: #62756a;
+}
+
+.tg .composer-note {
+  font-size: 10px;
+  color: #829087;
+}
+
+.tg .bubble {
+  overflow-wrap: anywhere;
+}
+
+.tg .bubble.assistant {
+  background: #f4f7f3;
+}
+
+.tg .bubble.user {
+  background: #18543d;
+}
+
+@media(max-width:1050px) {
+  .tg .dishes {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:520px) {
+  .tg .dishes {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+  }
+
+  .dish-content {padding:10px}
+  .tg nav button {flex-direction:column;gap:5px}
+  .tg nav button span {font-size:10px}
+}
+
+.food-photo {
+  position: relative;
+}
+
+.food-photo .photo-caption {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  background: rgba(0,0,0,.65);
+  color: white;
+  font-size: 9px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  opacity: 1;
+}
+
+.tg footer a {
+  color: #18543d;
+  text-decoration: underline;
+}

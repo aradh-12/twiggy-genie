@@ -2,8 +2,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../mcp/server";
 
-export async function connectGenieTools(token: string) {
-  const server = createMcpServer(token);
+export async function connectGenieTools(token: string, requestBudget?: number) {
+  const server = createMcpServer(token, requestBudget);
 
   const client = new Client({
     name: "twiggy-genie-agent",
