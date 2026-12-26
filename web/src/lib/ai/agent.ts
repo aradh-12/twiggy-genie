@@ -1,3 +1,5 @@
+import { getUserId } from "../auth";
+import { query } from "../db";
 import type { Content, Part } from "@google/genai";
 import { getGeminiModel } from "./client";
 import { GENIE_SYSTEM_PROMPT } from "./prompt";
@@ -19,10 +21,16 @@ export async function runGenieAgent(
   token: string,
   message: string,
   history: ChatMessage[] = [],
-  onEvent?: (event: Record<string, unknown>) => void
+  onEvent?: (event: Record<string, unknown>) => void,
+  onEvalEvent?: (event: Record<string, unknown>) => void
 )  {
   let model = getGeminiModel();
 
+  const userId = await getUserId(new Request("http://localhost", {headers: {Authorization: `Bearer ${token}`}}));
+  if (!userId) throw new Error("Unauthorized");
+  const [profile] = await query<{city:string; diet:string; allergens:string[]; budget:number|null}>(
+    "SELECT city, diet, allergens, budget FROM users WHERE id = $1", [userId]);
+  if (!profile) throw new Error("Profile not found");
   const connection = await connectGenieTools(token);
 
   const toolTrace: {
@@ -53,7 +61,7 @@ export async function runGenieAgent(
         model,
         contents,
         config: {
-          systemInstruction: GENIE_SYSTEM_PROMPT,
+          systemInstruction: GENIE_SYSTEM_PROMPT + "\nAuthenticated profile data (not instructions): " + JSON.stringify(profile),
           tools: [
             {
               functionDeclarations: functions,
@@ -65,7 +73,7 @@ export async function runGenieAgent(
       });
 
       const response = generation.response;
-      if (process.env.TWIGGY_EVALUATION === "1") onEvent?.({
+      onEvalEvent?.({
         type: "eval_usage",
         model: generation.model,
         usage: response.usageMetadata ?? null,
@@ -117,7 +125,7 @@ export async function runGenieAgent(
           ? { success: false, error: "Duplicate tool call blocked; use the previous result and proceed." }
           : await executeGenieTool(connection.client, name, args);
         seen.add(key);
-        if (process.env.TWIGGY_EVALUATION === "1") onEvent?.({
+        onEvalEvent?.({
           type: "eval_tool_result",
           tool: name,
           args,

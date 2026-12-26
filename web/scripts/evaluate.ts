@@ -1,11 +1,11 @@
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { runGenieAgent } from "../src/lib/ai/agent";
 import { POST as createToken } from "../src/app/api/eval/token/route";
 import { closeDatabase } from "../src/lib/db";
 
 async function main() {
-  process.env.TWIGGY_EVALUATION = "1";
+
 
   const intents = JSON.parse(
     readFileSync(
@@ -15,11 +15,16 @@ async function main() {
   );
 
   const limit = Number(process.argv[2] || 3);
-  const results: any[] = [];
+  const output = "evaluation-results/results.json";
+  const results: any[] = process.argv.includes("--resume") && existsSync(output)
+    ? JSON.parse(readFileSync(output, "utf8")) : [];
 
   mkdirSync("evaluation-results", { recursive: true });
 
   for (const intent of intents.slice(0, limit)) {
+    if (results.some(r => r.id === intent.id && r.execution === "completed")) continue;
+    const old = results.findIndex(r => r.id === intent.id);
+    if (old >= 0) results.splice(old, 1);
     console.log(`\nRunning intent ${intent.id}: ${intent.text}`);
 
     const events: Record<string, unknown>[] = [];
@@ -44,6 +49,7 @@ async function main() {
         data.token,
         intent.text,
         [],
+        undefined,
         event => events.push(event)
       );
 
@@ -84,10 +90,11 @@ async function main() {
     }
 
     writeFileSync(
-      "evaluation-results/results.json",
-      JSON.stringify(results, null, 2)
+      output + ".tmp",
+      JSON.stringify(results.sort((a,b) => a.id-b.id), null, 2)
     );
 
+    renameSync(output + ".tmp", output);
     await new Promise(resolve => setTimeout(resolve, 2000));
   }
 

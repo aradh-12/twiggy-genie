@@ -1,2 +1,3 @@
-# twiggy-genie
-An intelligent MCP-powered food commerce platform with conversational AI, personalized recommendations and secure order execution.
+# Twiggy Genie
+
+See [application documentation](web/README.md) for setup, architecture, MCP contract, evaluation and demo instructions.
