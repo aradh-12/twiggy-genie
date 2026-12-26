@@ -221,7 +221,9 @@ export function createMcpServer(token: string) {
       inputSchema: z.object({
         city: z.string().optional(),
         cuisine: z.string().optional(),
-        q: z.string().optional(),
+        q: z.string().optional().describe("Literal dish name substring only; omit for general food requests"),
+        exclude_allergens: z.array(z.string()).optional(),
+        min_spice_level: z.number().int().min(0).max(5).optional(),
         diet: z.enum([
           "veg", "jain", "eggetarian", "nonveg"
         ]).optional(),
@@ -295,7 +297,12 @@ export function createMcpServer(token: string) {
       outputSchema: outputs.get_menu,
       inputSchema: z.object({
         restaurant_id: z.string().min(1),
-        q: z.string().optional(),
+        city: z.string().optional(),
+        diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
+        max_eta_minutes: z.number().positive().optional(),
+        q: z.string().optional().describe("Literal dish name substring only; omit for general food requests"),
+        exclude_allergens: z.array(z.string()).optional(),
+        min_spice_level: z.number().int().min(0).max(5).optional(),
         max_price: z.number().nonnegative().optional()
       })
     },

@@ -369,6 +369,8 @@ export async function POST(request: Request) {
         total,
         estimated_delivery_minutes:
           preview.eta_minutes,
+        can_cancel: true,
+        cancel_until: new Date(Date.now() + Math.min(5, Math.ceil(0.15 * Math.max(1, preview.eta_minutes))) * 60000).toISOString(),
         message: "Order placed successfully"
       }, {
         status: 201,

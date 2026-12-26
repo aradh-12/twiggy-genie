@@ -126,6 +126,8 @@ export async function GET(request: Request) {
         remaining_delivery_minutes: remainingMinutes,
         created_at: order.created_at,
         cancelled_at: order.cancelled_at,
+        can_cancel: ["PLACED", "ACCEPTED"].includes(status) && Date.now() < new Date(order.created_at).getTime() + Math.min(5, Math.ceil(0.15 * Math.max(1, order.eta_minutes))) * 60000,
+        cancel_until: new Date(new Date(order.created_at).getTime() + Math.min(5, Math.ceil(0.15 * Math.max(1, order.eta_minutes))) * 60000).toISOString(),
         tracking_type: "simulated"
       }, {
         headers: { "Cache-Control": "no-store" }

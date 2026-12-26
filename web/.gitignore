@@ -49,3 +49,9 @@ next-env.d.ts
 /.twiggy-db/
 
 .twiggy-db-backup-*/
+
+# Local evaluation and database files
+/evaluation-results/
+/.twiggy-db/
+.env.local
+.env*.local

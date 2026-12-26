@@ -129,8 +129,8 @@ export async function POST(request: Request) {
       { token },
       { headers: { "Cache-Control": "no-store" } }
     );
-
   } catch (error) {
+    console.error("[EVAL TOKEN ERROR]", error);
     if (error instanceof SyntaxError) {
       return Response.json(
         { error: "Invalid JSON" },

@@ -30,6 +30,7 @@ export async function runGenieAgent(
     success: boolean;
   }[] = [];
 
+  const seen = new Set<string>();
   try {
     const functions = await getGeminiFunctions(
       connection.client
@@ -58,12 +59,17 @@ export async function runGenieAgent(
               functionDeclarations: functions,
             },
           ],
-          temperature: 0.3,
+          temperature: 0.1,
           maxOutputTokens: 2048,
         },
       });
 
       const response = generation.response;
+      if (process.env.TWIGGY_EVALUATION === "1") onEvent?.({
+        type: "eval_usage",
+        model: generation.model,
+        usage: response.usageMetadata ?? null,
+      });
       model = generation.model;
 
       const calls = response.functionCalls ?? [];
@@ -105,11 +111,21 @@ export async function runGenieAgent(
   tool: name,
 });
 
-        const result = await executeGenieTool(
-          connection.client,
-          name,
-          call.args ?? {}
-        );
+        const args = call.args ?? {};
+        const key = JSON.stringify([name, Object.entries(args).sort(([a],[b]) => a.localeCompare(b))]);
+        const result = seen.has(key) && name !== "view_cart"
+          ? { success: false, error: "Duplicate tool call blocked; use the previous result and proceed." }
+          : await executeGenieTool(connection.client, name, args);
+        seen.add(key);
+        if (process.env.TWIGGY_EVALUATION === "1") onEvent?.({
+          type: "eval_tool_result",
+          tool: name,
+          args,
+          result,
+        });
+        if (process.env.NODE_ENV === "development" && ["search_restaurants", "get_menu"].includes(name)) {
+          console.info("[Genie search]", name, JSON.stringify(args), JSON.stringify(result));
+        }
 
         toolTrace.push({
           name,

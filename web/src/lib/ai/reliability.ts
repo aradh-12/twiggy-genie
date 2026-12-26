@@ -21,42 +21,27 @@ export async function generateWithFallback(
   const ai = getGeminiClient();
 
   const models = [...new Set([
+    params.model || getGeminiModel(),
     getGeminiModel(),
     process.env.GEMINI_FALLBACK_MODEL ||
       "gemini-3.5-flash",
   ])];
 
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i];
-
-    try {
-      const response = await ai.models.generateContent({
-        ...params,
-        model,
-      });
-
-      return { response, model };
-
-    } catch (error) {
-      if (
-        !isTemporaryError(error) ||
-        i === models.length - 1
-      ) {
-        throw error;
+  // Retry generation only; tool mutations are never retried here.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    for (const model of models) {
+      try {
+        const response = await ai.models.generateContent({ ...params, model });
+        return { response, model };
+      } catch (error) {
+        if (!isTemporaryError(error)) throw error;
+        if (attempt === 3 && model === models[models.length - 1]) throw error;
+        console.warn(`Gemini temporarily unavailable (${model}), attempt ${attempt + 1}.`);
       }
-
-      console.warn(
-        "Gemini temporarily unavailable. Switching model."
-      );
-
-      await new Promise((resolve) =>
-        setTimeout(resolve, 1000)
-      );
     }
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));
   }
-
   throw new Error("No Gemini model available");
-  
 }
 export async function generateTextStream(
   params: GenerateContentParameters,

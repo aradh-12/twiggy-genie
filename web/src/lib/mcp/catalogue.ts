@@ -32,6 +32,8 @@ type Dish = {
 
 type Filters = {
   city?: string;
+  exclude_allergens?: string[];
+  min_spice_level?: number;
   cuisine?: string;
   diet?: string;
   q?: string;
@@ -67,7 +69,8 @@ export async function searchCatalogue(
     throw new Error("User not found");
   }
 
-  const city = filters.city ?? user.city;
+  const city = (filters.city?.trim() || user.city);
+  const allergens = [...user.allergens, ...(filters.exclude_allergens ?? [])];
 
   let [address] = await query<{
     latitude: number;
@@ -142,6 +145,7 @@ export async function searchCatalogue(
     user.budget ?? Infinity
   );
 
+
   const results = [];
 
   for (const dish of dishes) {
@@ -165,6 +169,7 @@ export async function searchCatalogue(
     ) continue;
 
     if (dish.price > maxPrice) continue;
+    if (filters.min_spice_level !== undefined && dish.spice_level < filters.min_spice_level) continue;
 
     if (
       filters.min_rating !== undefined &&
@@ -173,14 +178,14 @@ export async function searchCatalogue(
 
     if (
       checkFoodSafety(
-        dish, user.diet, user.allergens
+        dish, user.diet, allergens
       )
     ) continue;
 
     if (
       filters.diet &&
       checkFoodSafety(
-        dish, filters.diet, user.allergens
+        dish, filters.diet, allergens
       )
     ) continue;
 

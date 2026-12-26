@@ -52,10 +52,23 @@ export async function executeGenieTool(
       arguments: args,
     });
 
-    return {
-      success: result.isError !== true,
-      content: result.content,
-    };
+    const text = Array.isArray(result.content)
+  ? result.content.find(
+      (part): part is { type: "text"; text: string } =>
+        typeof part === "object" &&
+        part !== null &&
+        part.type === "text" &&
+        typeof part.text === "string"
+    )
+  : undefined;
+    let data: unknown = result.structuredContent;
+    if (!data && text?.type === "text") {
+      try { data = JSON.parse(text.text); } catch { data = text.text; }
+    }
+    const payload = data && typeof data === "object" && !Array.isArray(data)
+      ? data as Record<string, unknown> : { data };
+    return { ...payload, success: result.isError !== true && payload.success !== false };
+
   } catch {
     return {
       success: false,

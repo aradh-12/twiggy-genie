@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import tsx --test tests/*.test.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

@@ -15,7 +15,9 @@ type QueryFunction = <T>(
 function getPool() {
   return globalDb.twiggyPool ??=
     new Pool({
-      connectionString: process.env.DATABASE_URL
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 8000,
+      idleTimeoutMillis: 30000
     });
 }
 
