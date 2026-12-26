@@ -28,18 +28,18 @@ export async function generateWithFallback(
   ])];
 
   // Retry generation only; tool mutations are never retried here.
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     for (const model of models) {
       try {
         const response = await ai.models.generateContent({ ...params, model });
         return { response, model };
       } catch (error) {
         if (!isTemporaryError(error)) throw error;
-        if (attempt === 3 && model === models[models.length - 1]) throw error;
+        if (attempt === 1 && model === models[models.length - 1]) throw error;
         console.warn(`Gemini temporarily unavailable (${model}), attempt ${attempt + 1}.`);
       }
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));
+    if (attempt < 1) await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));
   }
   throw new Error("No Gemini model available");
 }

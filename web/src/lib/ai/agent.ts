@@ -230,6 +230,14 @@ export async function runGenieAgent(
   }[] = [];
 
   const seen = new Set<string>();
+  const readCache = new Map<string, Awaited<ReturnType<typeof executeGenieTool>>>();
+  const incompleteReply = () => ({
+    reply: toolTrace.some(t => t.name === "add_to_cart" && t.success)
+      ? "Your cart was updated, but I could not finish this request. Please review the live cart before retrying. No order has been placed by this chat."
+      : "I could not complete this request. Please try a more specific dish or cuisine. No order has been placed by this chat.",
+    toolTrace,
+    model,
+  });
   try {
     const functions = await getGeminiFunctions(
       connection.client
@@ -268,7 +276,8 @@ export async function runGenieAgent(
           temperature: 0.1,
           maxOutputTokens: 2048,
         },
-      });
+      }).catch(() => null);
+      if (!generation) return incompleteReply();
 
       const response = generation.response;
       onEvalEvent?.({
@@ -303,12 +312,7 @@ export async function runGenieAgent(
 
       for (const call of calls) {
         if (toolTrace.length >= MAX_TOOL_CALLS) {
-          return {
-            reply:
-              "I reached the action limit. Please review your cart before continuing.",
-            toolTrace,
-            model,
-          };
+          return incompleteReply();
         }
 
         const name = call.name ?? "";
@@ -319,9 +323,12 @@ export async function runGenieAgent(
 
         const args = call.args ?? {};
         const key = JSON.stringify([name, Object.entries(args).sort(([a],[b]) => a.localeCompare(b))]);
-        const result = seen.has(key) && name !== "view_cart"
+        const cacheable = name === "search_restaurants" || name === "get_menu";
+        const cached = cacheable ? readCache.get(key) : undefined;
+        const result = cached ?? (seen.has(key) && !cacheable && name !== "view_cart" && name !== "track_order"
           ? { success: false, error: "Duplicate tool call blocked; use the previous result and proceed." }
-          : await executeGenieTool(connection.client, name, args);
+          : await executeGenieTool(connection.client, name, args));
+        if (cacheable && result.success) readCache.set(key, result);
         seen.add(key);
         onEvalEvent?.({
           type: "eval_tool_result",
@@ -358,12 +365,7 @@ export async function runGenieAgent(
       });
     }
 
-    return {
-      reply:
-        "I need another message to complete this request. Please review your cart before continuing.",
-      toolTrace,
-      model,
-    };
+    return incompleteReply();
 
   } finally {
     await connection.close();
