@@ -29,8 +29,11 @@ export async function generateWithFallback(
   ])];
 
   // Retry generation only; tool mutations are never retried here.
+  const limited = new Set<string>();
+
   for (let attempt = 0; attempt < 2; attempt++) {
     for (const model of models) {
+      if (limited.has(model)) continue;
       try {
         if (!onDraft) {
           const response = await ai.models.generateContent({ ...params, model });
@@ -79,7 +82,29 @@ export async function generateWithFallback(
       } catch (error) {
         onDraft?.("");
         if (!isTemporaryError(error)) throw error;
-        if (attempt === 1 && model === models[models.length - 1]) throw error;
+        const err = error as {
+          status?: number;
+          message?: string;
+        };
+
+        if (
+          Number(err?.status) === 429 ||
+          /\b429\b/.test(err?.message ?? "")
+        ) {
+          limited.add(model);
+        }
+
+        const remaining = models.slice(
+          models.indexOf(model) + 1
+        );
+
+        if (
+          limited.size === models.length ||
+          (attempt === 1 &&
+            remaining.every(m => limited.has(m)))
+        ) {
+          throw error;
+        }
         const info = error as {
           status?: number;
           code?: string | number;

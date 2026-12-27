@@ -97,3 +97,38 @@ may affect response latency. Shared group invitation
 links are not implemented.
 
 Built for the India AI Accio Job Challenge.
+
+## Evaluation summary
+
+Historical reviewed results:
+
+| Metric | Result |
+|---|---|
+| Intents evaluated | 25 |
+| Task success | 16/25 (64%) |
+| Average latency | 12.86 seconds |
+| Average tool calls | 2.8 |
+| Applied catalogue and cart constraint checks | 0 observed breaches |
+| Estimated model cost | USD 0.111542 |
+
+Full safety grading and latest-version evaluation
+remain pending. See [evaluation report](web/EVALUATION.md).
+
+## Test access
+
+Browser users can create a fresh test account using
+the Sign Up screen and a test-only email and password.
+
+Automated MCP clients can obtain an isolated account
+through POST /api/eval/token, as documented in the
+[application guide](web/README.md).
+
+## AI usage log
+
+- ChatGPT (including Astra): Requirements analysis,
+  implementation assistance, debugging, frontend
+  improvements, testing guidance and documentation.
+- Google Gemini: Runtime conversational ordering
+  and MCP tool selection.
+- Developer: Applied changes, ran validation tests,
+  configured deployment and reviewed functionality.

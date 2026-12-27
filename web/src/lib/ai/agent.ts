@@ -514,6 +514,47 @@ export async function runGenieAgent(
             response: result,
           },
         });
+
+        if (
+          name === "preview_order" &&
+          result.success &&
+          call === calls[calls.length - 1] &&
+          typeof args.address_id === "string"
+        ) {
+          const data = result as Record<string, unknown>;
+
+          if (
+            typeof data.preview_id === "string" &&
+            Array.isArray(data.items) &&
+            typeof data.total === "number" &&
+            typeof data.estimated_delivery_minutes === "number" &&
+            data.requires_confirmation === true
+          ) {
+            const summary = data.items.map(item =>
+              `${item.name} x ${item.quantity} - Rs ${item.price * item.quantity}`
+            ).join("\n");
+
+            return {
+              reply: "Order preview:\n" + summary +
+                "\nTotal: Rs " + data.total +
+                "\nEstimated delivery: " +
+                data.estimated_delivery_minutes + " minutes" +
+                (toolTrace.some(t => !t.success)
+                  ? "\nSome requested actions failed. Review the cart carefully."
+                  : "") +
+                (data.requires_extra_approval
+                  ? "\nAdditional high-value approval required."
+                  : "") +
+                "\nNo order has been placed. Please confirm through secure checkout.",
+              checkoutPreview: {
+                ...data,
+                address_id: args.address_id
+              },
+              toolTrace,
+              model
+            };
+          }
+        }
       }
 
       contents.push({
