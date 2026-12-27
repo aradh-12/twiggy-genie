@@ -20,7 +20,7 @@ Preview creates a database-backed snapshot with cart version, user, address, tot
 
 ## Evaluation
 
-See [baseline report](web/EVALUATION.md). The 40-intent run is a single-turn agent evaluation, not full browser checkout. Latest changes require retesting. Voice controls use browser speech recognition and synthesis when available; dictated text is reviewed before sending. Browser speech services may process audio externally.
+See [baseline report](web/EVALUATION.md). The reviewed 25-intent evaluation is a single-turn agent evaluation, not full browser checkout. Latest changes require retesting. Voice controls use browser speech recognition and synthesis when available; dictated text is reviewed before sending. Browser speech services may process audio externally.
 
 ## Real-time communication
 

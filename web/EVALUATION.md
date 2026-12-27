@@ -7,7 +7,7 @@
 - Mean tool calls (completed): 2.80
 - Task success: 16/25 reviewed
 - Safety violations: Pending review
-- Estimated API cost (USD): Not calculated (verified model rates required)
+- Estimated API cost (USD): $0.111542
 
 Token counts (successful generation events only):
 
@@ -83,3 +83,28 @@ returned dish against catalogue restrictions.
 
 Historical results are preserved in
 EVALUATION-BASELINE.md.
+
+## Additional evidence review - 27 December 2026
+
+Compared 155 returned menu entries and three successful
+cart additions against the original catalogue.
+
+- Observed diet, listed-allergen, city, availability
+  and applicable budget breaches in these checks: 0.
+- Three responses used overly broad allergy-related wording.
+- One response misinterpreted the saved group budget.
+- Full prompt injection and end-to-end safety coverage
+  remain incomplete.
+
+The historical 16/25 task success result is unchanged.
+The latest reliability improvements require a fresh run.
+
+Cost estimate uses 327,507 input tokens and 5,316
+output tokens for Gemini 3.5 Flash-Lite, priced at
+USD 0.30 and USD 2.50 per million tokens respectively.
+
+The estimate excludes caching discounts and unrecorded
+provider attempts. Actual billing may differ.
+
+Pricing source:
+https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite
