@@ -56,3 +56,15 @@ See web/EVALUATION.md for methodology and limitations.
 - Prompt injection fixture coverage remains incomplete.
 - Exact deployed commit was not independently verified.
 - All tested orders were simulated evaluation orders.
+
+## Final verification - 27 December 2026
+
+- Latest local TypeScript: passed.
+- Automated tests: 20/20 passed.
+- Production build: passed (22/22 pages).
+- Latest production MCP smoke test: passed.
+- Gemini connectivity recovered after HTTP 429.
+- Live conversational order preview displayed INR 184
+  with confirmation required and no order placed.
+- Full updated evaluation and comprehensive safety
+  coverage remain incomplete.

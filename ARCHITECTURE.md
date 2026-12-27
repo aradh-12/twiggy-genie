@@ -68,3 +68,31 @@ secrets are configured through environment variables.
 - Shared group invitation links are not implemented.
 - Single-turn evaluation does not establish full
   multi-turn checkout success.
+
+## Data model
+
+| Entity | Responsibility |
+|---|---|
+| users | Identity, city, diet, allergens and budget |
+| sessions | Hashed authentication tokens and expiry |
+| addresses | User-owned delivery destinations |
+| restaurants | Restaurant catalogue and availability |
+| dishes | Restaurant menu, pricing and dietary metadata |
+| carts | One versioned cart per user |
+| cart_items | Dish selections and quantities |
+| order_previews | Validated, expiring checkout snapshots |
+| order_approvals | Explicit approval and high-value authorization |
+| orders | Confirmed orders and lifecycle status |
+| order_items | Order-specific dish and price snapshots |
+| chat_messages | Authenticated conversation history |
+
+## Engineering trade-offs
+
+- Shared commerce handlers ensure consistent validation
+  across the web application and external MCP clients.
+- Versioned previews protect against stale checkout data.
+- Backend validation adds processing overhead but prevents
+  unauthorized or unsafe cart mutations.
+- Gemini availability affects conversational performance.
+  The independent commerce and MCP interfaces remain usable.
+- Delivery tracking is simulated and ETA values are estimates.
