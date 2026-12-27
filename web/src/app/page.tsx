@@ -30,7 +30,8 @@ function UIIcon({name}:{name:string}) {
 }
 
 
-const availableFoodPhotos = new Set<string>(["bhel-puri", "butter-chicken", "chilli-paneer", "chole-bhature", "egg-fried-rice", "fish-fry", "grilled-chicken-bowl", "gulab-jamun", "hyderabadi-chicken-biryani", "idli", "kung-pao-chicken", "millet-khichdi", "mysore-masala-dosa", "paneer-biryani", "paneer-butter-masala", "paneer-tikka-salad", "pani-puri", "pav-bhaji", "peanut-chikki", "prawn-curry", "rava-upma", "rogan-josh", "vada-pav", "veg-dum-biryani", "veg-manchurian"]);
+const availableFoodPhotos = new Set<string>(["aloo-paratha", "bhel-puri", "butter-chicken", "chettinad-chicken", "chicken-kathi-roll", "chilli-paneer", "chocolate-brownie", "chole-bhature", "crab-masala", "dabeli", "dal-makhani", "egg-biryani", "egg-fried-rice", "fish-fry", "fruit-custard", "grilled-chicken-bowl", "gulab-jamun", "hyderabadi-chicken-biryani", "idli", "jeera-rice", "kadai-paneer", "kung-pao-chicken", "lemon-rice", "medu-vada", "millet-khichdi", "mutton-biryani", "mysore-masala-dosa", "paneer-biryani", "paneer-butter-masala", "paneer-tikka-salad", "pani-puri", "pav-bhaji", "peanut-chikki", "prawn-curry", "quinoa-salad", "rasmalai", "rava-upma", "rogan-josh", "schezwan-fried-rice", "sprouts-chaat", "vada-pav", "veg-dum-biryani", "veg-hakka-noodles", "veg-manchurian", "veg-thali-coastal"]);
+const generatedFoodPhotos = new Set<string>(["aloo-paratha", "chettinad-chicken", "chicken-kathi-roll", "chocolate-brownie", "crab-masala", "dabeli", "dal-makhani", "egg-biryani", "fruit-custard", "jeera-rice", "kadai-paneer", "lemon-rice", "medu-vada", "mutton-biryani", "quinoa-salad", "rasmalai", "schezwan-fried-rice", "sprouts-chaat", "veg-hakka-noodles", "veg-thali-coastal"]);
 
 const relatedFoodPhotos: Record<string,string> = {
   "masala-dosa": "mysore-masala-dosa",
@@ -53,12 +54,12 @@ function FoodPhoto({name,compact=false}:{name:string;compact?:boolean}) {
   return <div className={"food-photo"+(compact?" compact":"")}>
     {image && availableFoodPhotos.has(image) && !failed
       ? <img src={"/food/"+image+".jpg"}
-          alt={"Representative food photo for "+name}
+          alt={(generatedFoodPhotos.has(image) ? "AI-generated representative illustration for " : "Representative food photo for ")+name}
           loading="lazy"
           onError={()=>setFailed(true)}/>
       : <span aria-hidden="true">🍽️</span>}
     {!compact && image && !failed &&
-      <span className="photo-caption">Representative photo</span>}
+      <span className="photo-caption">{generatedFoodPhotos.has(image) ? "AI illustration" : "Representative photo"}</span>}
   </div>;
 }
 
